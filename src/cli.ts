@@ -19,6 +19,9 @@ import { prCommand } from './commands/pr';
 import { timeCommand } from './commands/time';
 import { parallelCommand } from './commands/parallel';
 import { dashboardCommand } from './commands/dashboard';
+import { keysCommand } from './commands/keys';
+import { spawnCommand } from './commands/spawn';
+import { sessionsCommand } from './commands/sessions';
 
 import { gradients, toneToBorderColor, boxStyles, palette } from './ui/theme';
 import { createSpinner } from './ui/spinners';
@@ -106,7 +109,7 @@ const runStartupSequence = async () => {
   const meta = [
     `${palette.fg.muted('Changelog:')} ${chalk.cyan.underline(getChangelogUrl(version))}`,
     `${palette.fg.muted('Docs:')} ${chalk.cyan.underline('https://github.com/heczdev/hecli')}`,
-  ].join('\n');
+  ].join('\\n');
 
   const tips = isFirstRunLikely()
     ? [
@@ -115,11 +118,11 @@ const runStartupSequence = async () => {
         `  • ${chalk.cyan('hecli init')} — create a project + connect providers`,
         `  • ${chalk.cyan('hecli config')} — set keys (Supabase/OpenAI/Anthropic)`,
         `  • ${chalk.cyan('hecli status')} — view tasks + budget dashboard`,
-      ].join('\n')
+      ].join('\\n')
     : '';
 
   console.log(
-    boxen([title, meta, tips].filter(Boolean).join('\n'), {
+    boxen([title, meta, tips].filter(Boolean).join('\\n'), {
       padding: { top: 0, bottom: 0, left: 1, right: 1 },
       margin: { top: 0, bottom: 1, left: 0, right: 0 },
       borderStyle: boxStyles.rounded,
@@ -156,5 +159,15 @@ program.addCommand(prCommand);
 program.addCommand(timeCommand);
 program.addCommand(parallelCommand);
 program.addCommand(dashboardCommand);
+program.addCommand(keysCommand);
+program.addCommand(spawnCommand);
+program.addCommand(sessionsCommand);
 
 program.parse();
+
+
+
+
+
+
+

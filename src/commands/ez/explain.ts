@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
-import { getOpenAiClient } from '../../integrations/gpt';
+import { createOpenAiChatCompletion } from '../../integrations/gpt';
 
 function findPackageJson(startDir: string): string | null {
   let dir = startDir;
@@ -39,10 +39,9 @@ function listDirOnce(dir: string, max = 60): string[] {
 }
 
 async function aiExplain(payload: string): Promise<string> {
-  const client = getOpenAiClient();
   const model = process.env.HECLI_EZ_EXPLAIN_MODEL || 'gpt-4o-mini';
 
-  const resp = await client.chat.completions.create({
+  const resp = await createOpenAiChatCompletion({
     model,
     messages: [
       {
@@ -54,9 +53,10 @@ async function aiExplain(payload: string): Promise<string> {
     ],
     temperature: 0.2,
     max_tokens: 900,
+    stream: false,
   });
 
-  return resp.choices[0]?.message?.content?.trim() || '';
+  return (resp as any).choices[0]?.message?.content?.trim() || '';
 }
 
 export const explainCommand = new Command('explain')

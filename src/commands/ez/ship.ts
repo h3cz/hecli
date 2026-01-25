@@ -3,7 +3,7 @@ import chalk from 'chalk';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { getOpenAiClient } from '../../integrations/gpt';
+import { createOpenAiChatCompletion } from '../../integrations/gpt';
 
 function readJsonFile<T>(filePath: string): T | null {
   try {
@@ -51,8 +51,6 @@ function getGitStatusPorcelain(): string {
 }
 
 async function generateCommitMessage(diffText: string): Promise<string> {
-  const client = getOpenAiClient();
-
   const model = process.env.HECLI_EZ_COMMIT_MODEL || 'gpt-4o-mini';
 
   const prompt =
@@ -60,7 +58,7 @@ async function generateCommitMessage(diffText: string): Promise<string> {
     'Be specific, present tense, no trailing period. Output ONLY the message.\n\n' +
     diffText;
 
-  const resp = await client.chat.completions.create({
+  const resp = await createOpenAiChatCompletion({
     model,
     messages: [
       { role: 'system', content: 'You write excellent conventional commits.' },
@@ -68,9 +66,10 @@ async function generateCommitMessage(diffText: string): Promise<string> {
     ],
     temperature: 0.2,
     max_tokens: 60,
+    stream: false,
   });
 
-  const msg = resp.choices[0]?.message?.content?.trim() || 'chore: ship';
+  const msg = (resp as any).choices[0]?.message?.content?.trim() || 'chore: ship';
   // single line only
   return msg.split(/\r?\n/)[0];
 }

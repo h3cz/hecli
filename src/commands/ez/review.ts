@@ -3,7 +3,7 @@ import chalk from 'chalk';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { getOpenAiClient } from '../../integrations/gpt';
+import { createOpenAiChatCompletion } from '../../integrations/gpt';
 
 function safeExec(cmd: string): string {
   try {
@@ -57,10 +57,9 @@ function isTextReviewable(filePath: string): boolean {
 }
 
 async function aiReview(payload: string): Promise<string> {
-  const client = getOpenAiClient();
   const model = process.env.HECLI_EZ_REVIEW_MODEL || 'gpt-4o-mini';
 
-  const resp = await client.chat.completions.create({
+  const resp = await createOpenAiChatCompletion({
     model,
     messages: [
       {
@@ -73,9 +72,10 @@ async function aiReview(payload: string): Promise<string> {
     ],
     temperature: 0.2,
     max_tokens: 900,
+    stream: false,
   });
 
-  return resp.choices[0]?.message?.content?.trim() || '';
+  return (resp as any).choices[0]?.message?.content?.trim() || '';
 }
 
 export const reviewCommand = new Command('review')
