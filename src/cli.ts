@@ -23,7 +23,11 @@ import { dashboardCommand } from './commands/dashboard';
 import { keysCommand } from './commands/keys';
 import { spawnCommand } from './commands/spawn';
 import { sessionsCommand } from './commands/sessions';
-
+import { oncallCommand } from './commands/oncall';
+import { dedupeCommand } from './commands/dedupe';
+import { issuesCommand } from './commands/issues';
+import { ralphCommand } from './commands/ralph';
+import { designCommand } from './commands/design';
 // Git workflow
 import { commitCommand } from './commands/commit';
 import { shipPrCommand } from './commands/commit-push-pr';
@@ -210,6 +214,11 @@ program.addCommand(parallelCommand);
 program.addCommand(spawnCommand);
 program.addCommand(sessionsCommand);
 program.addCommand(dashboardCommand);
+program.addCommand(issuesCommand);
+program.addCommand(oncallCommand);
+program.addCommand(dedupeCommand);
+program.addCommand(ralphCommand);
+program.addCommand(designCommand);
 
 // Project / config
 program.addCommand(initCommand);
@@ -231,6 +240,11 @@ program.addCommand(featureDevCommand);
 program.addCommand(pluginCommand);
 
 program.parse();
+
+
+
+
+
 
 
 
