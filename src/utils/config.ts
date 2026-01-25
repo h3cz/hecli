@@ -10,6 +10,12 @@ interface HeczConfig {
   currentTimerEntryId?: string;
   currentTimerTaskId?: string;
   currentTimerStartedAt?: string;
+  /** First-run welcome gate. */
+  hasSeenWelcome?: string;
+  /** Last CLI version seen by this user (used for “what’s new” messaging). */
+  lastSeenVersion?: string;
+  /** Plugin names disabled by the user (persisted locally). */
+  disabledPlugins?: string[];
 }
 
 let configInstance: Conf<HeczConfig> | null = null;
@@ -29,18 +35,21 @@ export const getConfig = (): Conf<HeczConfig> => {
       currentTimerEntryId: { type: 'string' },
       currentTimerTaskId: { type: 'string' },
       currentTimerStartedAt: { type: 'string' },
+      hasSeenWelcome: { type: 'string' },
+      lastSeenVersion: { type: 'string' },
+      disabledPlugins: { type: 'array', items: { type: 'string' } },
     },
   });
 
   return configInstance;
 };
 
-export const setConfigValue = (key: keyof HeczConfig, value: string): void => {
+export const setConfigValue = <K extends keyof HeczConfig>(key: K, value: HeczConfig[K]): void => {
   const config = getConfig();
   config.set(key, value);
 };
 
-export const getConfigValue = (key: keyof HeczConfig): string | undefined => {
+export const getConfigValue = <K extends keyof HeczConfig>(key: K): HeczConfig[K] | undefined => {
   const config = getConfig();
   return config.get(key);
 };

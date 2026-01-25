@@ -1,0 +1,7 @@
+{
+  "name": "example-agent",
+  "description": "Example agent definition (metadata only)",
+  "systemPrompt": "You are a helpful assistant.",
+  "triggers": ["example", "demo"],
+  "model": "gpt-4o-mini"
+}

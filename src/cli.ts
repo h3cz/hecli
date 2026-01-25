@@ -16,6 +16,7 @@ import { deployCommand } from './commands/deploy';
 import { configCommand } from './commands/config';
 import { syncCommand } from './commands/sync';
 import { prCommand } from './commands/pr';
+import { prReviewCommand } from './commands/pr-review';
 import { timeCommand } from './commands/time';
 import { parallelCommand } from './commands/parallel';
 import { dashboardCommand } from './commands/dashboard';
@@ -23,9 +24,17 @@ import { keysCommand } from './commands/keys';
 import { spawnCommand } from './commands/spawn';
 import { sessionsCommand } from './commands/sessions';
 
+// Git workflow
+import { commitCommand } from './commands/commit';
+import { shipPrCommand } from './commands/commit-push-pr';
+import { cleanBranchesCommand } from './commands/clean-branches';
+import { featureDevCommand } from './commands/feature-dev';
+import { pluginCommand } from './commands/plugin';
+
 import { gradients, toneToBorderColor, boxStyles, palette } from './ui/theme';
 import { createSpinner } from './ui/spinners';
-import { getConfigValue } from './utils/config';
+import { getConfigValue, getConfig } from './utils/config';
+import { runWelcomeIfNeeded } from './ui/welcome';
 
 import fs from 'fs';
 import path from 'path';
@@ -34,10 +43,7 @@ type PackageMeta = { version: string };
 
 const getPackageMeta = (): PackageMeta => {
   // Works for both src and dist: dist/cli.js -> ../package.json
-  const possible = [
-    path.join(__dirname, '../package.json'),
-    path.join(process.cwd(), 'package.json'),
-  ];
+  const possible = [path.join(__dirname, '../package.json'), path.join(process.cwd(), 'package.json')];
 
   for (const p of possible) {
     try {
@@ -88,6 +94,13 @@ const runStartupSequence = async () => {
   // Respect non-interactive contexts.
   const tty = Boolean(process.stdout.isTTY);
 
+  // First-run welcome (interactive only)
+  try {
+    await runWelcomeIfNeeded();
+  } catch {
+    // best-effort; never block CLI
+  }
+
   const spinner = createSpinner('Booting hecli…', 'startup').start();
   if (tty) {
     // Tiny shimmer effect: swap the banner a few times.
@@ -105,11 +118,35 @@ const runStartupSequence = async () => {
   console.log(banner);
 
   const { version } = getPackageMeta();
+
+  // Version check: show "what's new" link once per version.
+  try {
+    const cfg = getConfig();
+    const last = cfg.get('lastSeenVersion');
+    if (tty && last !== version) {
+      cfg.set('lastSeenVersion', version);
+      console.log(
+        boxen(
+          `${chalk.white.bold('What\'s new in')} ${chalk.cyan(`v${version}`)}\n` +
+            `${chalk.cyan.underline(getChangelogUrl(version))}`,
+          {
+            padding: { top: 0, bottom: 0, left: 1, right: 1 },
+            margin: { top: 0, bottom: 1, left: 0, right: 0 },
+            borderStyle: boxStyles.rounded,
+            borderColor: toneToBorderColor('info'),
+          }
+        )
+      );
+    }
+  } catch {
+    // ignore
+  }
+
   const title = `${chalk.white.bold('hecli')} ${chalk.gray(`v${version}`)}`;
   const meta = [
     `${palette.fg.muted('Changelog:')} ${chalk.cyan.underline(getChangelogUrl(version))}`,
     `${palette.fg.muted('Docs:')} ${chalk.cyan.underline('https://github.com/heczdev/hecli')}`,
-  ].join('\\n');
+  ].join('\n');
 
   const tips = isFirstRunLikely()
     ? [
@@ -118,11 +155,11 @@ const runStartupSequence = async () => {
         `  • ${chalk.cyan('hecli init')} — create a project + connect providers`,
         `  • ${chalk.cyan('hecli config')} — set keys (Supabase/OpenAI/Anthropic)`,
         `  • ${chalk.cyan('hecli status')} — view tasks + budget dashboard`,
-      ].join('\\n')
+      ].join('\n')
     : '';
 
   console.log(
-    boxen([title, meta, tips].filter(Boolean).join('\\n'), {
+    boxen([title, meta, tips].filter(Boolean).join('\n'), {
       padding: { top: 0, bottom: 0, left: 1, right: 1 },
       margin: { top: 0, bottom: 1, left: 0, right: 0 },
       borderStyle: boxStyles.rounded,
@@ -135,38 +172,65 @@ const program = new Command();
 
 program
   .name('hecli')
-  .description('hecli - AI-powered parallel agent orchestration')
+  .description('AI-powered parallel agent orchestration + git workflow helpers')
   .version(getPackageMeta().version)
+  .addHelpText(
+    'beforeAll',
+    [
+      chalk.cyan.bold('Usage:'),
+      `  ${chalk.white('hecli')} ${chalk.gray('<command>')} ${chalk.gray('[options]')}`,
+      '',
+      chalk.cyan.bold('Examples:'),
+      `  ${chalk.white('hecli')} ${chalk.cyan('work')} TASK-42`,
+      `  ${chalk.white('hecli')} ${chalk.cyan('commit')}`,
+      `  ${chalk.white('hecli')} ${chalk.cyan('ship-pr')} ${chalk.gray('--draft')}`,
+      `  ${chalk.white('hecli')} ${chalk.cyan('clean-branches')}`,
+      '',
+      chalk.cyan.bold('Groups:'),
+      `  ${chalk.white('git')}      commit, ship-pr, clean-branches, pr`,
+      `  ${chalk.white('ai')}       work, task, validate, spawn, parallel, feature-dev`,
+      `  ${chalk.white('plugins')}  plugin`,
+      `  ${chalk.white('ez')}       ez explain|review|fix|ship`,
+      `  ${chalk.white('config')}   init, config, keys`,
+    ].join('\n') + '\n\n'
+  )
   .hook('preAction', async () => {
     await runStartupSequence();
   });
 
 // Commands
+// AI / orchestration
 program.addCommand(taskCommand);
 program.addCommand(workCommand);
 program.addCommand(validateCommand);
 program.addCommand(statusCommand);
 program.addCommand(budgetCommand);
 program.addCommand(assignCommand);
-
-program.addCommand(initCommand);
-program.addCommand(listCommand);
-program.addCommand(analyticsCommand);
-program.addCommand(deployCommand);
-program.addCommand(configCommand);
-program.addCommand(syncCommand);
-program.addCommand(prCommand);
-program.addCommand(timeCommand);
 program.addCommand(parallelCommand);
-program.addCommand(dashboardCommand);
-program.addCommand(keysCommand);
 program.addCommand(spawnCommand);
 program.addCommand(sessionsCommand);
+program.addCommand(dashboardCommand);
+
+// Project / config
+program.addCommand(initCommand);
+program.addCommand(configCommand);
+program.addCommand(keysCommand);
+program.addCommand(listCommand);
+program.addCommand(analyticsCommand);
+program.addCommand(syncCommand);
+program.addCommand(timeCommand);
+program.addCommand(deployCommand);
+
+// Git workflow
+program.addCommand(commitCommand);
+program.addCommand(shipPrCommand);
+program.addCommand(cleanBranchesCommand);
+program.addCommand(prCommand);
+program.addCommand(prReviewCommand);
+program.addCommand(featureDevCommand);
+program.addCommand(pluginCommand);
 
 program.parse();
-
-
-
 
 
 

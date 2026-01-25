@@ -8,9 +8,7 @@
 |_| |_|\___|\___|_|_|
 ```
 
-A powerful parallel AI orchestration CLI.
-
-`hecli` is designed to run multiple AI agents concurrently, coordinate task dependency graphs (DAGs), and provide a typed event bus for plugins, telemetry, and UI layers.
+AI-powered parallel agent orchestration CLI — plus git workflow helpers.
 
 ---
 
@@ -18,6 +16,7 @@ A powerful parallel AI orchestration CLI.
 
 Requirements:
 - Node.js >= 18
+- Git (for git workflow commands)
 
 Install globally:
 
@@ -39,140 +38,133 @@ npm i hecli
 # Show help
 hecli --help
 
+# First-time setup (keys / providers)
+hecli init
+
 # Work a task (edge-orchestrated)
 hecli work TASK-42
 ```
 
 ---
 
-## Commands
+## Commands (with examples)
 
-The CLI is built on `commander`. Run any command with `--help`:
+### Git workflow
+
+#### `hecli commit`
+
+Smart commit with conventional-commit message generation.
 
 ```bash
-hecli --help
-hecli work --help
+hecli commit              # AI-generated commit message
+hecli commit -m "message" # Use provided message
+hecli commit --amend      # Amend last commit
 ```
 
-Current commands include (subject to change):
-- `task`
-- `work`
-- `validate`
-- `status`
-- `budget`
-- `assign`
-- `init`
-- `list`
-- `analytics`
-- `deploy`
-- `config`
-- `sync`
-- `pr`
-- `time`
+Notes:
+- If nothing is staged, it can offer to `git add -A`
+- Learns from recent commit subject style via `git log`
 
----
+#### `hecli ship-pr`
 
-## Configuration
+Commit + push + create a GitHub Pull Request (and open it).
 
-### Defaults
-
-Core runtime defaults live in `src/config/defaults.ts`:
-- `maxConcurrentAgents` (default: 4)
-- timeout settings
-- retry policies
-- provider rate limits
-
-### Planned: config file support
-
-`hecli` is designed to support a project-level config file:
-
-- `.hecli.json` (or `hecli.config.json`)
-- optional per-repo overrides
-
-Example (future):
-
-```json
-{
-  "maxConcurrentAgents": 8,
-  "timeouts": { "taskMs": 600000, "agentIdleMs": 600000, "sessionMs": 7200000 }
-}
+```bash
+hecli ship-pr
+hecli ship-pr --draft
+hecli ship-pr -m "feat: add onboarding"
 ```
 
-### Planned: environment variable overrides
+Requires:
+- `GITHUB_TOKEN` or `hecli init` → GitHub Token
 
-Recommended pattern (future):
-- `HECLI_MAX_CONCURRENT_AGENTS=8`
-- `HECLI_TIMEOUT_TASK_MS=600000`
+#### `hecli clean-branches`
 
----
+Remove merged / gone local branches.
 
-## Architecture overview
-
-### 1) Core concepts
-
-- **Task graph (DAG):** tasks can declare `dependsOn` to form a dependency graph.
-- **Agents:** workers that execute tasks. Agents can be built-in, system, or plugin-provided.
-- **Sessions:** orchestration runs occur within a session state machine (`new` → `running` → `stopped`).
-- **Typed event bus:** `src/events/emitter.ts` provides a dependency-free typed emitter.
-
-### 2) Event-driven core
-
-A single typed emitter enables:
-- CLI progress output
-- log/telemetry sinks
-- plugin hooks
-- future TUI/GUI layers
-
-Events include:
-- `task.start`, `task.complete`, `task.progress`
-- `agent.idle`, `agent.busy`, `agent.error`
-- `session.start`, `session.stop`, `session.failed`
-
-### 3) Plugins (future-proofing)
-
-The event emitter supports `use(plugin)` so third parties can:
-- register custom agents
-- observe and persist events
-- implement custom routing/scheduling
-
-Planned plugin loading mechanisms:
-- explicit `hecli plugin add <pkg>`
-- config-based discovery
-- Node ESM/CJS compatible entrypoints
+```bash
+hecli clean-branches
+hecli clean-branches --yes
+```
 
 ---
 
-## Architecture considerations / roadmap
+### AI / orchestration
 
-- **Plugin system for custom agents**
-  - Define a stable plugin API surface (events + agent registry)
-  - Version the plugin API and validate compatibility
+```bash
+hecli task ...
+hecli work TASK-42
+hecli validate ...
+hecli parallel ...
+hecli spawn ...
+hecli sessions ...
+hecli dashboard
+```
 
-- **Config file support (`.hecli.json`)**
-  - Merge order: defaults → config file → env → CLI flags
-  - Validate with a JSON schema (or Zod if we adopt it)
+### EZ (fast helpers)
 
-- **Environment variable overrides**
-  - Support `HECLI_*` variables with clear documentation
+The `ez` binary is included.
 
-- **Graceful shutdown**
-  - Handle SIGINT/SIGTERM
-  - Drain tasks / cancel in-flight work via `AbortController`
-  - Flush event sinks/plugins
+```bash
+ez explain
+ez review
+ez fix
+ez ship
+```
 
-- **Memory management for long sessions**
-  - Avoid keeping full transcripts in memory
-  - Stream logs/events to disk
-  - Cap in-memory event history (ring buffer)
-  - Prefer iterators/streams for large outputs
+### Config
+
+```bash
+hecli init
+hecli config get
+hecli config set <key> <value>
+hecli keys
+```
+
+---
+
+## Plugin development guide
+
+hecli supports a simple local plugin directory (default: `~/.hecli/plugins`).
+
+### Create a plugin scaffold
+
+```bash
+hecli plugin create my-plugin
+```
+
+This creates:
+- `~/.hecli/plugins/my-plugin/.hecli-plugin/plugin.json`
+- `~/.hecli/plugins/my-plugin/commands/`
+- `~/.hecli/plugins/my-plugin/agents/`
+- `~/.hecli/plugins/my-plugin/hooks/`
+
+### List / enable / disable plugins
+
+```bash
+hecli plugin list
+hecli plugin enable my-plugin
+hecli plugin disable my-plugin
+```
+
+### Install a plugin from a local path
+
+```bash
+hecli plugin install ../path/to/plugin
+```
+
+---
+
+## Screenshots / GIFs
+
+TODO: add screenshots/GIFs showing:
+- first-run welcome
+- `hecli ship-pr` creating + opening a PR
+- parallel agent dashboard
 
 ---
 
 ## Contributing
-
-1. Fork and clone
-2. Install deps
-3. Build
 
 ```bash
 npm install
