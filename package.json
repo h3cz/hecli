@@ -21,7 +21,15 @@
     "development",
     "automation"
   ],
-  "author": "hecz.dev",
+  "author": "hecz.dev <contact@hecz.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TooFaded420/hecli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TooFaded420/hecli/issues"
+  },
+  "homepage": "https://github.com/TooFaded420/hecli#readme",
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.0",
