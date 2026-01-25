@@ -34,6 +34,12 @@ import { shipPrCommand } from './commands/commit-push-pr';
 import { cleanBranchesCommand } from './commands/clean-branches';
 import { featureDevCommand } from './commands/feature-dev';
 import { pluginCommand } from './commands/plugin';
+import { mcpCommand } from './commands/mcp';
+import { hookifyCommand } from './commands/hookify';
+
+// Builtin plugins (commands)
+import { securityCommand } from './plugins/builtin/security/commands/security-scan';
+import { memoryCommand } from './plugins/builtin/memory/commands/memory';
 
 import { gradients, toneToBorderColor, boxStyles, palette } from './ui/theme';
 import { createSpinner } from './ui/spinners';
@@ -238,8 +244,15 @@ program.addCommand(prCommand);
 program.addCommand(prReviewCommand);
 program.addCommand(featureDevCommand);
 program.addCommand(pluginCommand);
+program.addCommand(mcpCommand);
+program.addCommand(hookifyCommand);
+
+// Builtin plugin commands
+program.addCommand(securityCommand);
+program.addCommand(memoryCommand);
 
 program.parse();
+
 
 
 
